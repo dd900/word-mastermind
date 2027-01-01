@@ -16,7 +16,11 @@ Keep the existing single Vue 2 app, serve Vue locally and replace Bootstrap and 
 
 ## Proposed server boundary
 
-GET /config: defaultDictionary, defaultAttempts, minAttempts, maxAttempts (3–15; default 7 unless configured). GET /dictionaries: array of name, language, wordLength, wordCount for usable dictionaries. POST /game/start: dictName, totalAttempts, hardMode; returns id, totalAttempts, wordLength. POST /game/submit unchanged. Display server error text, never treat a rejection as a scored row. Server owns validation and dictionary cleanup.
+- `GET /config` → `{defaultDictionary, defaultAttempts, minAttempts, maxAttempts}` (3–15; default 7 unless configured). The server supplies the attempt limit to each game.
+- `GET /dictionaries` → an array of `{name, language, label, wordLength, wordCount}` for usable dictionaries. The server supplies the complete picker label (e.g. `English (US) · 5 letters`) using the sanitized word length. Render it verbatim; submit `name`.
+- `POST /game/start` accepts `{dictName, totalAttempts, hardMode}` and returns `{id, totalAttempts, wordLength, hardMode}`. Use the returned `hardMode` for the active game and share star, never the editable options. Invalid options return `400 {error}`.
+- `POST /game/submit` accepts `{id, guess}`. Successful scoring stays unchanged. A hard-mode violation returns `422 {error}` with a specific message, e.g. `Position 2 must be A` (one-based) or `Use at least 2 copies of E`. Show the message, preserve the guess and consume no turn.
+- On completion remove the live game and briefly retain only its terminal response in a bounded cache. A repeat submission for that ID returns `409 {error, finished: true, won, result, word?}` with the original final result and the answer only on loss. Show the outcome without scoring the retry or adding a duplicate row. Unknown or expired IDs return `404 {error}` with a new-game prompt, never a 500.
 
 ## Acceptance
 
