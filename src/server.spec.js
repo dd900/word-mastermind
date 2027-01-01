@@ -230,6 +230,41 @@ describe("POST /game/submit", () => {
         expect(res.json().error).toBe("Game not found")
     })
 
+    test("resending a lost reply with the same turn replays the result without spending another turn", async () => {
+        app = makeApp({ word: "CRANE" })
+        await app.ready()
+        const { id } = (await startGame(app)).json()
+
+        const first = await app.inject({ method: "POST", url: "/game/submit", payload: { id, guess: "rebut", turn: 1 } })
+        expect(first.statusCode).toBe(200)
+        expect(first.json()).toEqual({ result: "11000", currentGuess: 1 })
+
+        const replay = await app.inject({ method: "POST", url: "/game/submit", payload: { id, guess: "rebut", turn: 1 } })
+        expect(replay.statusCode).toBe(200)
+        expect(replay.json()).toEqual({ result: "11000", currentGuess: 1 })
+
+        const next = await app.inject({ method: "POST", url: "/game/submit", payload: { id, guess: "cream", turn: 2 } })
+        expect(next.statusCode).toBe(200)
+        expect(next.json()).toEqual({ result: "22110", currentGuess: 2 })
+    })
+
+    test("a turn out of sync is a 409 and does not score", async () => {
+        app = makeApp({ word: "CRANE" })
+        await app.ready()
+        const { id } = (await startGame(app)).json()
+
+        const first = await app.inject({ method: "POST", url: "/game/submit", payload: { id, guess: "rebut", turn: 1 } })
+        expect(first.statusCode).toBe(200)
+
+        const stale = await app.inject({ method: "POST", url: "/game/submit", payload: { id, guess: "cream", turn: 1 } })
+        expect(stale.statusCode).toBe(409)
+        expect(stale.json()).toEqual({ error: "Turn out of sync. Start a new game." })
+
+        const ok = await app.inject({ method: "POST", url: "/game/submit", payload: { id, guess: "cream", turn: 2 } })
+        expect(ok.statusCode).toBe(200)
+        expect(ok.json()).toEqual({ result: "22110", currentGuess: 2 })
+    })
+
     test("a finished game's cached result expires and becomes 404", async () => {
         app = makeApp({ word: "CRANE" })
         await app.ready()
