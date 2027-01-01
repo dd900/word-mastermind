@@ -122,7 +122,7 @@ const buildServer = ({
     })
 
     fastify.post("/game/submit", async (req, reply) => {
-        const {id, guess} = req.body || {}
+        const {id, guess, turn} = req.body || {}
         const key = String(id ?? "")
         const entry = gamesById.get(key)
 
@@ -146,6 +146,14 @@ const buildServer = ({
             return reply.code(400).send({ error: "guess must be a string" })
         }
 
+        // A client that lost the reply can recover its row without spending another turn.
+        if (turn !== undefined && turn !== entry.game.currentGuess + 1) {
+            if (entry.last && turn === entry.game.currentGuess && entry.last.guess === guess) {
+                return entry.last.result
+            }
+            return reply.code(409).send({ error: "Turn out of sync. Start a new game." })
+        }
+
         entry.lastSeen = now()
 
         let result
@@ -162,6 +170,7 @@ const buildServer = ({
             return result
         }
 
+        entry.last = !result.finished && turn !== undefined ? {guess, result} : null
         if (result.finished) {
             gamesById.delete(key)
             const body = {

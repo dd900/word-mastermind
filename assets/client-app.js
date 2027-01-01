@@ -69,15 +69,16 @@ new Vue({
                     totalAttempts: this.limits.includes(saved.totalAttempts) ? saved.totalAttempts : config.defaultAttempts,
                     hardMode: saved.hardMode === true
                 }
+                this.initialDictionary = this.draft.dictName
             } catch {
                 this.error = 'Unable to load game options. Check your connection.'
                 this.busy = false
                 return
             }
             this.busy = false
-            await this.startGame()
+            await this.startGame(false)
         },
-        async startGame() {
+        async startGame(explicit = true) {
             if (this.busy) return
             const old = this.game
             if (this.rows.length && !this.finished && !this.expired && !confirm('End this game and start a new one?')) {
@@ -91,10 +92,11 @@ new Vue({
             try {
                 const data = await request('/game/start',this.draft)
                 const {dictName} = this.draft
-                if (old) {
+                if (explicit) {
                     // A link changes this visit only, even when the player changes Turns.
                     const saved = read('options') || {}
-                    save('options', {dictName:old.dictName === dictName ? saved.dictName : dictName,
+                    const unchanged = (old?.dictName ?? this.initialDictionary) === dictName
+                    save('options', {dictName:unchanged ? saved.dictName : dictName,
                         totalAttempts:data.totalAttempts, hardMode:data.hardMode})
                 }
                 this.game = {...data,dictName}
@@ -130,6 +132,7 @@ new Vue({
         },
         input(key) {
             if (!this.game || this.busy || this.finished || this.expired) return
+            if (this.unconfirmed && key !== 'Enter') return
             this.error = ''
             if (key === 'Enter') return this.submitWord()
             if (key === 'Backspace') this.guess = this.guess.slice(0,-1)
@@ -144,7 +147,7 @@ new Vue({
             }
             this.busy = true
             try {
-                const data = await request('/game/submit',{id:this.game.id,guess})
+                const data = await request('/game/submit',{id:this.game.id,guess,turn:this.rows.length+1})
                 if (data.finished) this.finished = data
                 // A cached 409 describes the previous submission, not the retry.
                 const scored = data.error ? this.unconfirmed : guess
@@ -152,10 +155,10 @@ new Vue({
                 this.unconfirmed = null
                 this.guess = ''
             } catch (e) {
-                if (!e.status) this.unconfirmed = guess
+                this.unconfirmed = !e.status || e.status >= 500 ? guess : null
                 this.expired = e.status === 404
                 this.error = this.expired ? 'Game not found. Start a new game.' :
-                    e.status ? e.message : 'Connection lost. Your guess may have been received.'
+                    this.unconfirmed ? 'Connection lost. Press Enter to retry this guess.' : e.message
             } finally {
                 this.busy = false
                 await this.$nextTick()

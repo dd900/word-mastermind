@@ -15,7 +15,7 @@
     <button id="contrast" title="High contrast" aria-label="High contrast" :aria-pressed="String(contrast)" @click="toggle('contrast')">◐</button>
     <button title="Dark mode" aria-label="Dark mode" :aria-pressed="String(dark)" @click="toggle('dark')">{{ dark ? '☀' : '☾' }}</button>
   </header>
-  <form v-if="config" @submit.prevent="startGame">
+  <form v-if="config" @submit.prevent="startGame()">
     <label>Dictionary<select id="dict" v-model="draft.dictName" :disabled="busy">
       <option v-for="d in catalog" :key="d.name" :value="d.name">{{ d.label }}</option>
     </select></label>
