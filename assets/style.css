@@ -1,149 +1,58 @@
-html, body {
-    height: 100%;
-    margin: 10px;
+* { box-sizing:border-box }
+body { margin:0; font:1rem system-ui,sans-serif }
+[v-cloak] { display:none }
+main {
+  --paper:#f7f8f5; --ink:#172b30; --surface:white; --line:#ced8d6; --key:#dce5e4;
+  --accent:#146457; --green:#237347; --yellow:#ffce54; --gray:#56636c;
+  background:var(--paper); color:var(--ink); height:100vh; height:100dvh;
+  display:flex; flex-direction:column; align-items:center; padding:0 8px max(10px,env(safe-area-inset-bottom));
 }
-
-body.dark {
-    background-color: #3a3a3c;
+.dark { color-scheme:dark; --paper:#10191f; --ink:#f1f7f8; --surface:#19262e; --line:#41545e; --key:#344752; --accent:#89dfc8; --gray:#4c5963 }
+.contrast { --green:#004bc1; --yellow:#ff9829; --gray:#484751 }
+main > * { width:min(100%,560px) }
+header, form, .end, .status, .keyboard div, .hard, h1 { display:flex; align-items:center; gap:8px }
+header { padding:clamp(4px,1.3vh,14px) 0; border-bottom:1px solid var(--line) }
+h1,h2 { font-size:clamp(17px,5vw,23px); letter-spacing:-.04em; margin:0 auto 0 0 }
+.mark { width:10px; height:10px; border-radius:2px; background:var(--green); box-shadow:12px 0 var(--yellow),0 12px var(--gray),12px 12px var(--green); margin:0 15px 12px 0 }
+button,select { font:inherit; border:1px solid var(--line); background:var(--surface); color:inherit; border-radius:9px; cursor:pointer; min-height:40px; padding:0 9px; touch-action:manipulation }
+button { font-weight:700 }
+button:active { transform:translateY(1px) }
+button:disabled { cursor:wait }
+:focus-visible { outline:3px solid var(--accent); outline-offset:1px }
+header button { width:40px; font-size:20px; padding:0 }
+[aria-pressed=true] { border-color:var(--accent); color:var(--accent) }
+form { align-items:end; padding:10px 0; font-size:14px; font-weight:650 }
+label:first-child { flex:1; min-width:0 }
+select { display:block; width:100%; margin-top:3px; font-weight:500; padding:0 4px }
+.hard { height:40px; gap:3px; white-space:nowrap; cursor:pointer }
+input { width:18px; height:18px; accent-color:var(--green) }
+.primary { background:var(--accent); color:var(--paper); border:0; white-space:nowrap }
+.board { flex:1; min-height:72px; overflow:auto; padding:4px 0; display:flex; flex-direction:column; gap:5px; container-type:inline-size }
+.row { display:grid; grid-template-columns:repeat(var(--letters),1fr); gap:5px; width:min(100%,calc(var(--letters) * 64px)); margin:0 auto; flex:none }
+.row:first-child { margin-top:auto }
+.row:last-child { margin-bottom:auto }
+.tile { display:grid; place-items:center; aspect-ratio:1; border:2px solid var(--line); border-radius:8px; background:var(--surface); font-weight:800; font-size:min(2rem,calc(50cqw / var(--letters))) }
+.current .tile { border-color:var(--accent) }
+.status, [role=alert], .loading { justify-content:center; text-align:center; font-size:14px; font-weight:600; padding:7px 0 }
+[role=alert] { color:#ae2238 }
+.dark [role=alert] { color:#ffadb5 }
+.keyboard div { gap:clamp(3px,1vw,6px); justify-content:center; margin-top:5px }
+.key { flex:1; max-width:9.2%; padding:0; background:var(--key); border:0; min-height:clamp(44px,6.6vh,58px); border-radius:6px; font-size:clamp(14px,4vw,18px) }
+.wide { flex:1.6; max-width:15%; font-size:14px }
+.correct,.present,.absent { border-color:transparent; color:white; background:var(--green) }
+.present { background:var(--yellow); color:#211800 }
+.absent { background:var(--gray) }
+.end { flex-wrap:wrap; justify-content:center; padding:12px; background:var(--surface); border-radius:12px }
+textarea { width:100%; height:90px }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media(max-width:490px) {
+  form { display:grid; grid-template-columns:1fr max-content; gap:4px 8px; padding:4px 0 }
+  .wide { font-size:12px }
+  .hard { padding-left:2px }
 }
-
-.main-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    align-items: center;
-    flex-grow: 1;
-    height: 100%;
-}
-
-.header {
-    flex: 1;
-}
-
-body.dark .header {
-    color: #d7dadc;
-}
-
-.board {
-    flex: 6;
-    overflow-y: auto;
-}
-
-.board-row {
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-}
-
-.board-row.current {
-    background-color: #eee;
-    border: 3px solid #ccc;
-    border-radius: 10px;
-}
-
-body.dark .board-row.current {
-    background-color: #888;
-    border: 3px solid #555;
-}
-
-.tile {
-    background-color: #ddd;
-    border-radius: 10px;
-    width: 62px;
-    height: 62px;
-    margin: 5px;
-    line-height: 62px;
-    font-family: monospace;
-    font-size: 3em;
-    font-weight: bold;
-}
-
-.tile.present {
-    background-color: #c9b458;
-    color: #fff;
-}
-
-.tile.correct {
-    background-color: #6aaa64;
-    color: #fff;
-}
-
-body.dark .tile {
-    background-color: #777;
-}
-
-body.dark .tile.present {
-    background-color: #c9b458;
-}
-
-body.dark .tile.correct {
-    background-color: #6aaa64;
-}
-
-.keyboard {
-    flex: 3;
-}
-
-.btn.key {
-    background-color: #ddd;
-    margin: 3px;
-    height: 2.5em;
-    padding: 7px;
-    font-family: monospace;
-}
-
-.btn.key.wrong {
-    background-color: #777;
-}
-
-.btn.key.right {
-    background-color: #6aaa64;
-}
-
-body.dark .btn.key {
-    background-color: #777;
-}
-
-body.dark .btn.key.wrong {
-    background-color: #444;
-}
-
-body.dark .btn.key.right {
-    background-color: #6aaa64;
-}
-
-.popup {
-    position: absolute;
-    background-color: rgba(255, 255, 255, 0.9);
-    border: 3px solid #ddd;
-    border-radius: 10px;
-    padding: 20px 40px;
-}
-
-body.dark .popup {
-    background-color: rgba(70, 70, 70, 0.9);
-    color: #d7dadc;
-}
-
-.shake {
-    animation: shake 0.82s cubic-bezier(.36,.07,.19,.97) both;
-}
-
-@keyframes shake {
-  10%, 90% {
-    transform: translate3d(-1px, 0, 0);
-  }
-
-  20%, 80% {
-    transform: translate3d(2px, 0, 0);
-  }
-
-  30%, 50%, 70% {
-    transform: translate3d(-4px, 0, 0);
-  }
-
-  40%, 60% {
-    transform: translate3d(4px, 0, 0);
-  }
+@media(max-height:480px) {
+  header { padding:0 }
+  form { padding:2px 0 }
+  .key { min-height:32px }
+  .status { padding:2px 0 }
 }
